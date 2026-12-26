@@ -61,6 +61,7 @@
 ##############################################################################################################################
 from langchain_core.prompts import ChatPromptTemplate,SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
 from llm import get_llm
 
 llm= get_llm()
@@ -77,12 +78,35 @@ explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
 explain_chain = explain_prompt | llm | StrOutputParser()
 
 study_prompt =ChatPromptTemplate.from_template(
-    "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example.provide side headings respectively. infer the para given below: \n\n {content}"
+    "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example in 3lines with footer happpy coding .provide side headings respectively. infer the para given below: \n\n {content}"
 )
 
-study_chain = explain_chain | (lambda text: {"content":text}) | study_prompt | llm | StrOutputParser()
-
+# study_chain = explain_chain | (lambda text: {"explanation":text,"content":text}) | study_prompt | llm | StrOutputParser()
+study_chain = (
+    RunnablePassthrough.assign(explanation = explain_chain) |
+    RunnablePassthrough.assign(
+        study_result = (
+            (lambda data: {"content": data["explanation"]})|
+            study_prompt | llm | StrOutputParser()
+    )
+    )
+)
 study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
-for result in study_chain.batch(study_topics):
+results = study_chain.batch(study_topics)
+
+for item, result in zip(study_topics, results):
+
+    print("\n==============================")
+    print("Level:", item["level"])
+    print("Topic:", item["topic"])
+
+    print(type(result))
     print(result)
+    print("\n--- Explanation ---")
+    print(result["explanation"])
+
+    print("\n--- Study Result ---")
+    print(result["study_result"])
+
+
     

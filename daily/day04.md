@@ -360,3 +360,147 @@ Yes! A real-world application can use both.
 - **Agent:** LLM decides what happens next.
 
 An agent can also operate within a predefined workflow with boundaries and rules.
+
+Here is a simple explanation you can add to your LangChain learning notes.
+
+````markdown
+
+## RunnablePassthrough.assign() in LangChain
+
+### What is RunnablePassthrough?
+- `RunnablePassthrough` is used to pass input data from one step to the next without changing it.
+- `.assign()` adds new key-value pairs to an existing input dictionary while preserving its existing keys.
+
+### Difference between Lambda and assign()
+
+| Operation | What happens? |
+|---|---|
+| `lambda data: {"content": ...}` | Creates a new dictionary; previous keys are lost. |
+| `RunnablePassthrough.assign()` | Adds or updates a key; preserves existing keys. |
+
+### Example
+
+```python
+study_chain = (
+    RunnablePassthrough.assign(
+        explanation=explain_chain
+    )
+    |
+    RunnablePassthrough.assign(
+        study_result=(
+            (lambda data: {"content": data["explanation"]})
+            | study_prompt
+            | llm
+            | StrOutputParser()
+        )
+    )
+)
+```
+
+### Step-by-Step Execution
+
+**1. Initial Input**
+
+```python
+{
+    "level": "fresher",
+    "topic": "OS"
+}
+```
+
+**2. First assign()**
+
+```python
+RunnablePassthrough.assign(
+    explanation=explain_chain
+)
+```
+
+- Runs `explain_chain` using the original input.
+- Adds the generated response under the `explanation` key.
+- Preserves the original keys.
+
+Output:
+
+```python
+{
+    "level": "fresher",
+    "topic": "OS",
+    "explanation": "Operating System is..."
+}
+```
+
+**3. Lambda Function**
+
+```python
+lambda data: {"content": data["explanation"]}
+```
+
+- Receives the complete dictionary from the previous step.
+- Extracts only the `explanation` value.
+- Creates a new dictionary with the key `content`.
+- This is needed because `study_prompt` expects `{content}`.
+
+Output:
+
+```python
+{
+    "content": "Operating System is..."
+}
+```
+
+**4. study_prompt → llm → StrOutputParser()**
+
+- `study_prompt` uses the content to create a detailed prompt.
+- `llm` generates the study response.
+- `StrOutputParser()` converts the response into a plain string.
+
+**5. Second assign()**
+
+```python
+RunnablePassthrough.assign(
+    study_result=...
+)
+```
+
+- Adds the final response under `study_result`.
+- Preserves the original input and `explanation` key.
+
+### Final Output
+
+```python
+{
+    "level": "fresher",
+    "topic": "OS",
+    "explanation": "Operating System is...",
+    "study_result": "Detailed study explanation..."
+}
+```
+
+### Execution Flow
+
+Input Dictionary  
+    ↓  
+First assign() → Adds explanation  
+    ↓  
+Lambda → Maps explanation to content  
+    ↓  
+study_prompt → Formats the prompt  
+    ↓  
+LLM → Generates detailed response  
+    ↓  
+StrOutputParser() → Extracts plain text  
+    ↓  
+Second assign() → Adds study_result  
+    ↓  
+Final Dictionary → Contains all original and generated values
+
+### Key Takeaways
+
+- `RunnablePassthrough` passes the input forward.
+- `.assign()` adds new keys without removing existing ones.
+- `lambda` can transform data into a new dictionary.
+- `|` connects Runnable components sequentially.
+- The final output retains the original input and the newly assigned results.
+
+````
