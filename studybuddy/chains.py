@@ -1,0 +1,88 @@
+# # explain_chain()
+
+# # study_chain()
+# from langchain_core.prompts import ChatPromptTemplate, SystemMessagePromptTemplate,HumanMessagePromptTemplate
+# from langchain_core.output_parsers import StrOutputParser
+# from llm import get_llm
+
+# llm = get_llm()
+
+# # .format_messages() immediately converts templates into a static list of messages (list[BaseMessage]), rather than returning a Runnable template object that LCEL's | pipe can pass variables into later.
+# # 1. Use .from_template() to create reusable message templates
+# sytem_instruct = SystemMessagePromptTemplate.from_template(
+#     "You explain topics to a {level} learner in under 120 words."
+# )
+# human_ques = HumanMessagePromptTemplate.from_template(
+#     "Explain {topic} in beginner friednly way"
+# )
+
+# # explain = ChatPromptTemplate.from_messages([
+# #     ("system", "You explain topics to a {level} learner in under 120 words."),
+# #     ("human", "Explain {topic}."),
+# # ])
+
+# # 2. Use .from_messages() to combine them into a Runnable ChatPromptTemplate
+# explain = ChatPromptTemplate.from_messages([sytem_instruct ,human_ques])
+
+
+# explain_chain = explain | llm | StrOutputParser()
+# # print(explain_chain.invoke({"level": "school", "topic": "embeddings"}))
+
+# # # Step 2 of the workflow: explanation -> revision points
+# points = ChatPromptTemplate.from_template(
+#     "Turn this into 3 short revision bullet points:\n\n{text}"
+# )
+# study_chain = explain_chain | (lambda text: {"text": text}) | points | llm | StrOutputParser()
+
+# topics = [{"level": "college", "topic": t} for t in ["tokens", "temperature", "context window"]]
+# for result in study_chain.batch(topics,config={"max_concurrency": 2}):
+#     print(result, "\n******************************************")
+
+##############################################################################################################################
+# from langchain_core.prompts import ChatPromptTemplate,SystemMessagePromptTemplate,HumanMessagePromptTemplate
+# from llm import get_llm
+# from langchain_core.output_parsers import StrOutputParser
+# llm= get_llm()
+
+# chat_prompt = ChatPromptTemplate([
+#     ("system","you are trainer who teaches {level} audience"),
+#     ("human","Explain {topic} with easy explanations in 200 words")
+# ])
+
+# chat_chain = chat_prompt | llm | StrOutputParser()
+# # result_chat = chat_chain.invoke({"level":"kindergarden", "topic":"Alphabets"})
+# # print(result_chat)
+
+# points = ChatPromptTemplate.from_template("give three  short examples based on the given para:\n\n {text}")
+# points_chain = chat_chain | (lambda text: {"text":text}) | points| llm | StrOutputParser()
+# # print(points_chain.invoke({"level":"college","topic":"tokens"}))
+# topics = [{"level":"school","topic":t} for t in ['fruits','maths','science']]
+# print(points_chain.batch(topics))
+##############################################################################################################################
+from langchain_core.prompts import ChatPromptTemplate,SystemMessagePromptTemplate, HumanMessagePromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from llm import get_llm
+
+llm= get_llm()
+system_prompt = SystemMessagePromptTemplate.from_template(
+    "You are a learning assistant which explain concepts provided to you in friendly way to {level} audience"
+)
+
+human_prompt = HumanMessagePromptTemplate.from_template(
+    "Explain {topic} with one small real world example "
+)
+
+explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
+
+explain_chain = explain_prompt | llm | StrOutputParser()
+
+study_prompt =ChatPromptTemplate.from_template(
+    "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example.provide side headings respectively. infer the para given below: \n\n {content}"
+)
+
+study_chain = explain_chain | (lambda text: {"content":text}) | study_prompt | llm | StrOutputParser()
+
+study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
+for result in study_chain.batch(study_topics):
+    print(result)
+    
