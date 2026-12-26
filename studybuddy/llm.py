@@ -1,4 +1,5 @@
 # reads key-value pairs from a .env file into os.environ -> Python access config and secrets via os.getenv()
+
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 
@@ -30,8 +31,10 @@ print(f"\nstrict examiner reply {reply.content}")
 reply = llm.invoke(
 [
     ("system","You are a friendly peer who explain things with cricket examples"),
-    ("user", "Can you help me to join your cricket team da?")
+    ("user", "Explain about LLM in three lines")
 ]
 
 )
 print(f"\nFriendly assistance reply: {reply.content}")
+
+
