@@ -9,7 +9,7 @@ load_dotenv()
 def get_llm():
     provider = os.getenv("LLM_PROVIDER","groq").lower()
     if provider == "groq":
-        model = os.getenv("GROQ_MODEL","openai/gpt-oss-120b")
+        model = os.getenv("GROQ_MODEL","openai/gpt-oss-20b")
         temperature = float(os.getenv("GROQ_TEMPERATURE",0.5))
         return ChatGroq(model=model, temperature=temperature)
     elif provider == "google":

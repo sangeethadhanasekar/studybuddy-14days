@@ -62,51 +62,96 @@
 from langchain_core.prompts import ChatPromptTemplate,SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
+from langchain_core.runnables import RunnablePassthrough
 from llm import get_llm
+from schemas import *
 
 llm= get_llm()
-system_prompt = SystemMessagePromptTemplate.from_template(
-    "You are a learning assistant which explain concepts provided to you in friendly way to {level} audience"
-)
-
-human_prompt = HumanMessagePromptTemplate.from_template(
-    "Explain {topic} with one small real world example "
-)
-
-explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
-
-explain_chain = explain_prompt | llm | StrOutputParser()
-
-study_prompt =ChatPromptTemplate.from_template(
-    "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example in 3lines with footer happpy coding .provide side headings respectively. infer the para given below: \n\n {content}"
-)
-
-# study_chain = explain_chain | (lambda text: {"explanation":text,"content":text}) | study_prompt | llm | StrOutputParser()
-study_chain = (
-    RunnablePassthrough.assign(explanation = explain_chain) |
-    RunnablePassthrough.assign(
-        study_result = (
-            (lambda data: {"content": data["explanation"]})|
-            study_prompt | llm | StrOutputParser()
+def llm_chain_calling():
+    system_prompt = SystemMessagePromptTemplate.from_template(
+        "You are a learning assistant which explain concepts provided to you in friendly way to {level} audience"
     )
+
+    human_prompt = HumanMessagePromptTemplate.from_template(
+        "Explain {topic} with one small real world example "
     )
-)
-study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
-results = study_chain.batch(study_topics)
 
-for item, result in zip(study_topics, results):
+    explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
 
-    print("\n==============================")
-    print("Level:", item["level"])
-    print("Topic:", item["topic"])
+    explain_chain = explain_prompt | llm | StrOutputParser()
 
-    print(type(result))
+    study_prompt =ChatPromptTemplate.from_template(
+        "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example in 3lines with footer happpy coding .provide side headings respectively. infer the para given below: \n\n {content}"
+    )
+
+    # study_chain = explain_chain | (lambda text: {"explanation":text,"content":text}) | study_prompt | llm | StrOutputParser()
+    study_chain = (
+        RunnablePassthrough.assign(explanation = explain_chain) |
+        RunnablePassthrough.assign(
+            study_result = (
+                (lambda data: {"content": data["explanation"]})|
+                study_prompt | llm | StrOutputParser()
+        )
+        )
+    )
+    study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
+    results = study_chain.batch(study_topics)
+
+    for item, result in zip(study_topics, results):
+
+        print("\n==============================")
+        print("Level:", item["level"])
+        print("Topic:", item["topic"])
+
+        print(type(result))
+        print(result)
+        print("\n--- Explanation ---")
+        print(result["explanation"])
+
+        print("\n--- Study Result ---")
+        print(result["study_result"])
+
+def make_quiz(llm,topic:str):
+    make_quiz = llm.with_structured_output(QuizSet, method="json_schema")
+    result = make_quiz.invoke(topic)
+    return result
+
+def play_quiz (llm,topic:str):
+    mark = 0
+    result = make_quiz(llm,topic)
     print(result)
-    print("\n--- Explanation ---")
-    print(result["explanation"])
 
-    print("\n--- Study Result ---")
-    print(result["study_result"])
+    total_marks = len(result.questions)
+
+    for  item in result.questions:
+        print(f"\n **** score:{mark}/{total_marks}****\n")
+        while True: 
+            print(f" question: {item.question}\n{item .option} \n")
+            option = input(" provide the answer a/b/c: ").lower().strip()
+            if len(option) != 1 or option not in "abc":
+                print("\n ---Provide valid option ---\n")
+                continue
+
+            if option == item.answer.lower():
+                mark+=1
+                print(f"Your answer is correct!")
+                break
+            else:
+                print(f"your answer is wrong! correct option is: {item.answer}")
+                break
+        
+        
+    result_msg = [print(message) for message in ["You PASSED!" if mark > 3 else "TRY AGAIN! to score more!"]]
+            
 
 
-    
+def make_flashcards(llm,topic:str):
+    card_set = llm.with_structured_output(FlashCardSet)
+    result = card_set.invoke(topic)
+    for card in result.cards:
+        print(f"Q: {card.question}")
+        print(f"A: {card.answer} \n")
+
+# make_flashcards(llm,topic="Make 5 flashcard on animals")
+# make_quiz(llm,topic="Make quiz on animals topics")
+play_quiz (llm,topic="Make quiz on animals topics")

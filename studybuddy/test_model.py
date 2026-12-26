@@ -9,7 +9,7 @@ load_dotenv()
 model_catalogue ={
     
     # "google_gemma" : ChatGoogleGenerativeAI(model= "gemma-4-31b-it"),
-    "groq_large_model" : ChatGroq(model="openai/gpt-oss-120b", temperature=0.5),
+    "groq_large_model" : ChatGroq(model="openai/gpt-oss-20b", temperature=0.5),
     "groq_small_model" : ChatGroq(model="openai/gpt-oss-20b", temperature=0.5),
     "google_gemini" : ChatGoogleGenerativeAI(model= "gemini-flash-lite-latest",temperature=0.5)
 }
