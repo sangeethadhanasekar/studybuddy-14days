@@ -123,10 +123,10 @@ def play_quiz (llm,topic:str):
 
     total_marks = len(result.questions)
 
-    for  item in result.questions:
+    for  i, item in enumerate(result.questions):
         print(f"\n **** score:{mark}/{total_marks}****\n")
         while True: 
-            print(f" question: {item.question}\n{item .option} \n")
+            print(f" question {i + 1}: {item.question}\n{item .option} \n")
             option = input(" provide the answer a/b/c: ").lower().strip()
             if len(option) != 1 or option not in "abc":
                 print("\n ---Provide valid option ---\n")
@@ -154,4 +154,4 @@ def make_flashcards(llm,topic:str):
 
 # make_flashcards(llm,topic="Make 5 flashcard on animals")
 # make_quiz(llm,topic="Make quiz on animals topics")
-play_quiz (llm,topic="Make quiz on animals topics")
+play_quiz (llm,topic="Make quiz on easy LLM topics")

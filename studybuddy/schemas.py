@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from llm import get_llm
 
 # class Flashcard(BaseModel):
@@ -38,6 +38,16 @@ class QuizQuestion(BaseModel):
     question: str = Field(description="one line question")
     option: str= Field(description="three option for the question with alphabet numbering, reshuffle the answer options")
     answer: str = Field(description= " one correct option which denotes answer")
+
+    @field_validator("answer")
+    @classmethod
+    def validate_answer(cls, value, info):
+        options = info.data.get("options", [])
+
+        if value.upper() not in ["A", "B", "C"]:
+            raise ValueError("Answer must be A, B or C")
+
+        return value.upper()
 
 class QuizSet(BaseModel):
     topic: str
