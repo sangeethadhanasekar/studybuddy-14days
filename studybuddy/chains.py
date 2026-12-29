@@ -65,51 +65,70 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.runnables import RunnablePassthrough
 from llm import get_llm
 from schemas import *
+import groq
+
+
+import streamlit as st
 
 llm= get_llm()
-def llm_chain_calling():
-    system_prompt = SystemMessagePromptTemplate.from_template(
-        "You are a learning assistant which explain concepts provided to you in friendly way to {level} audience"
-    )
+def study_chain_func(st):
+    level = st.sidebar.text_input("Enter the level of audience eg.Fresher,Student,etc.")
+    print(level)
+    if level:
+        for m in st.session_state.messages:
+                        st.chat_message(m["role"]).write(m["content"])
 
-    human_prompt = HumanMessagePromptTemplate.from_template(
-        "Explain {topic} with one small real world example "
-    )
+        if study_topics := st.chat_input("Enter the topic to be explained."):
+        
+            st.session_state.messages.append({"role": "user", "content": study_topics})
+            st.chat_message("user").write(study_topics)
 
-    explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
 
-    explain_chain = explain_prompt | llm | StrOutputParser()
+            system_prompt = SystemMessagePromptTemplate.from_template(
+                "You are a learning assistant which explain concepts provided to you in friendly way to {level} audience"
+            )
 
-    study_prompt =ChatPromptTemplate.from_template(
-        "Povide what the content is saying about,where we can use them ,how we need to use them, give a small real world example in 3lines with footer happpy coding .provide side headings respectively. infer the para given below: \n\n {content}"
-    )
+            human_prompt = HumanMessagePromptTemplate.from_template(
+                "Explain {topic} with short 3 real world example "
+            )
 
-    # study_chain = explain_chain | (lambda text: {"explanation":text,"content":text}) | study_prompt | llm | StrOutputParser()
-    study_chain = (
-        RunnablePassthrough.assign(explanation = explain_chain) |
-        RunnablePassthrough.assign(
-            study_result = (
-                (lambda data: {"content": data["explanation"]})|
-                study_prompt | llm | StrOutputParser()
-        )
-        )
-    )
-    study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
-    results = study_chain.batch(study_topics)
+            explain_prompt = ChatPromptTemplate.from_messages([system_prompt,human_prompt])
 
-    for item, result in zip(study_topics, results):
+            explain_chain = explain_prompt | llm | StrOutputParser()
 
-        print("\n==============================")
-        print("Level:", item["level"])
-        print("Topic:", item["topic"])
+            study_prompt = ChatPromptTemplate.from_template(
+                "Povide what the content is saying about,where we can use them ,how we need to use them .provide side headings respectively. infer the para given below: \n\n {content}"
+            )
 
-        print(type(result))
-        print(result)
-        print("\n--- Explanation ---")
-        print(result["explanation"])
+            # study_chain = explain_chain | (lambda text: {"explanation":text,"content":text}) | study_prompt | llm | StrOutputParser()
+            study_chain = (
+                RunnablePassthrough.assign(explanation = explain_chain) |
+                RunnablePassthrough.assign(
+                    study_result = (
+                        (lambda data: {"content": data["explanation"]})|
+                        study_prompt | llm | StrOutputParser()
+                )
+                )
+            )
+            # study_topics = [{"level":"fresher", "topic":k} for k in ["OS","llm"]]
+            
+            results = study_chain.invoke({"level":level ,"topic":study_topics, "messages":st.session_state.messages})
+            st.chat_message("ai").write("AI Explanation" + results["explanation"])
+            st.chat_message("ai").write("summary of AI" + results["study_result"])
+            st.session_state.messages.append({"role": "ai", "content": results})
+        # for item, result in zip(study_topics, results):
 
-        print("\n--- Study Result ---")
-        print(result["study_result"])
+        #         print("\n==============================")
+        #         print("Level:", item["level"])
+        #         print("Topic:", item["topic"])
+
+        #         print(type(result))
+        #         print(result)
+        #         print("\n--- Explanation ---")
+        #         print(result["explanation"])
+
+        #         print("\n--- Study Result ---")
+        #         print(result["study_result"])
 
 def make_quiz(llm,topic:str):
     make_quiz = llm.with_structured_output(QuizSet, method="json_schema")
@@ -145,13 +164,22 @@ def play_quiz (llm,topic:str):
             
 
 
-def make_flashcards(llm,topic:str):
-    card_set = llm.with_structured_output(FlashCardSet)
-    result = card_set.invoke(topic)
-    for card in result.cards:
-        print(f"Q: {card.question}")
-        print(f"A: {card.answer} \n")
+def make_flashcards(topic:str):
+    try:
+        if topic:
+            card_set = llm.with_structured_output(FlashCardSet)
+            if topic.strip():
+                result = card_set.invoke(topic)
+                for card in result.cards:
+                    with st.expander(card.question):
+                        st.write(card.answer)
+            else:
+                raise ValueError("title cannot be blank! Refresh and try again!")
+    
+    except groq.BadRequestError as e:
+        st.error(f"Groq API Request Error: {e.message}")
 
 # make_flashcards(llm,topic="Make 5 flashcard on animals")
 # make_quiz(llm,topic="Make quiz on animals topics")
-play_quiz (llm,topic="Make quiz on easy LLM topics")
+# play_quiz (llm,topic="Make quiz on easy LLM topics")
+# study_chain_func(st)
